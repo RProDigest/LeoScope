@@ -171,4 +171,4 @@ Mubanga Nsofu ([RProDigest](https://github.com/RProDigest))
 
 ## Licence
 
-MIT. See [`LICENSE.md`](LICENSE.md).
+MIT. See [`LICENSE`](LICENSE).
