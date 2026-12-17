@@ -37,3 +37,18 @@ test_that("link budget appears only once every value is entered", {
 test_that("run_app builds the app object", {
   expect_s3_class(shiny::shinyApp(leoscope_ui(), leoscope_server), "shiny.appobj")
 })
+
+test_that("the Xu et al. (2024) button runs, and its values give the paper's result", {
+  shiny::testServer(leoscope_server, {
+    session$setInputs(b = 45, a = 52, h_b = 360, h_a = 360, f = 2000)
+    # The button sends update messages to the browser; here we check it runs cleanly.
+    expect_no_error(session$setInputs(load_xu2024 = 1))
+    # The same values, as the browser would send them back.
+    p <- xu2024_link_budget
+    session$setInputs(b = 90, a = 90, h_b = 600, h_a = 600, f = 3500,
+                      eirp_b = p$eirp_dBW, eirp_a = p$eirp_dBW, rx_gain = p$rx_gain_dBi,
+                      atm_b = p$atm_loss_dB, atm_a = p$atm_loss_dB,
+                      other_loss = p$other_loss_dB)
+    expect_lt(max(abs(results()$rx_power_dBm - p$rx_power_dBm)), 0.05)
+  })
+})

@@ -1,3 +1,10 @@
+# LeoScope 1.2.0
+
+- Added `xu2024_link_budget`, the single-satellite link budget from Table I of Xu et al. (2024),
+  IEEE Transactions on Vehicular Technology, doi:10.1109/TVT.2024.3379017, and an app button that
+  loads it. LeoScope reproduces the paper's -101.2 dBm received power.
+- `link_budget()` still has no default values.
+
 # LeoScope 1.1.0
 
 - LeoScope is now an R package: install with `remotes::install_github("RProDigest/LeoScope")`,

@@ -29,9 +29,12 @@ There are no default values: supply every term, one value shared by all
 rows or one value per row of \code{x}.
 }
 \examples{
-\dontrun{
-# Replace each my_* value with your own reference value.
-link_budget(link(c(45, 52)), eirp_dBW = my_eirp_dBW, rx_gain_dBi = my_gain_dBi,
-            atm_loss_dB = my_atm_loss_dB, other_loss_dB = my_other_loss_dB)
+# Table I of Xu et al. (2024): one satellite at 600 km, 3.5 GHz.
+p <- xu2024_link_budget
+link_budget(link(90, h = 600, f = 3500), eirp_dBW = p$eirp_dBW,
+            rx_gain_dBi = p$rx_gain_dBi, atm_loss_dB = p$atm_loss_dB,
+            other_loss_dB = p$other_loss_dB)
 }
+\seealso{
+\link{xu2024_link_budget} for a published set of values.
 }

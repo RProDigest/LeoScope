@@ -67,16 +67,47 @@ For a PDF, save the HTML report and use your browser's **Print > Save as PDF**.
 - `link_budget(x, eirp_dBW, rx_gain_dBi, atm_loss_dB, other_loss_dB)` adds received power in dBW
   and dBm to a `link()` result.
 - `snapshot(x, file)` writes a standalone HTML report for two satellites.
+- `xu2024_link_budget` holds the published Table I values described below.
 - `run_app()` opens the app.
 
 Inputs outside their valid ranges stop with a clear error.
 
 ## Link budget values
 
-LeoScope has **no default values** for EIRP, receive antenna gain, atmospheric loss or other
-losses. `link_budget()` stops if any is missing, and in the app the received-power rows appear
-only once you have entered every field under **Link budget (optional)**. Use reference values
-from your own source, such as a satellite operator's specification or a 3GPP NTN study.
+`link_budget()` has **no default values** for EIRP, receive antenna gain, atmospheric loss or
+other losses. It stops if any is missing, and in the app the received-power rows appear only once
+every field under **Link budget (optional)** is filled in.
+
+One published set is included, from Table I of:
+
+> Z. Xu, G. Chen, R. Fernandez, Y. Gao and R. Tafazolli, "Enhancement of Direct LEO
+> Satellite-to-Smartphone Communications by Distributed Beamforming," *IEEE Transactions on
+> Vehicular Technology*, vol. 73, no. 8, pp. 11543-11555, Aug. 2024,
+> doi: [10.1109/TVT.2024.3379017](https://doi.org/10.1109/TVT.2024.3379017).
+
+| Table I parameter | Value | How LeoScope uses it |
+|---|---|---|
+| Distance | 600 km | Satellite overhead (90°) at 600 km altitude |
+| Operating frequency | 3.5 GHz | Carrier 3500 MHz |
+| Free-space path loss | 158.9 dB | Computed by `link()` (158.89 dB) |
+| EIRP | 36.7 dBW | `eirp_dBW` |
+| Transmit antenna gain | 37.1 dBi | Already inside the EIRP; not added again |
+| Receive antenna gain | 0 dBi | `rx_gain_dBi` |
+| Atmospheric losses and rain attenuation | 5 dB | `atm_loss_dB` |
+| Losses from transmitter | 2 dB | Part of `other_loss_dB` (2 + 2 = 4 dB) |
+| Losses from receiver | 2 dB | Part of `other_loss_dB` |
+| Received power calculated | -101.2 dBm | LeoScope gives -101.19 dBm |
+
+In the app, **Load Xu et al. (2024) Table I values** fills these in. In R:
+
+```r
+p <- xu2024_link_budget
+link_budget(link(90, h = 600, f = 3500), p$eirp_dBW, p$rx_gain_dBi,
+            p$atm_loss_dB, p$other_loss_dB)
+```
+
+The paper gives a distance rather than an altitude and elevation, so placing the satellite
+overhead at 600 km is LeoScope's way of reproducing that distance, not a statement from the paper.
 
 ## Model
 

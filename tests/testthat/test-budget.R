@@ -18,3 +18,13 @@ test_that("bad budget inputs are rejected", {
   expect_error(link_budget(g, c(1, 2, 3), 0, 0, 0), "length 1 or 2")
   expect_error(link_budget(data.frame(a = 1), 30, 0, 0, 0), "returned by link")
 })
+
+test_that("Xu et al. (2024) Table I is reproduced", {
+  p <- xu2024_link_budget
+  g <- link(90, h = p$distance_km, f = p$frequency_MHz)
+  expect_equal(g$range_km, p$distance_km)
+  # The paper rounds FSPL and received power to 0.1 dB.
+  expect_equal(g$fspl_dB, p$fspl_dB, tolerance = 0.05 / 158.9)
+  x <- link_budget(g, p$eirp_dBW, p$rx_gain_dBi, p$atm_loss_dB, p$other_loss_dB)
+  expect_lt(abs(x$rx_power_dBm - p$rx_power_dBm), 0.05)
+})

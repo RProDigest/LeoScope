@@ -46,9 +46,20 @@ leoscope_ui <- function() {
         class = "card",
         shiny::tags$summary("Link budget (optional)"),
         shiny::p(
-          "Enter your own reference values. LeoScope has no defaults for these, and ",
-          "received power appears only when every field is filled in."
+          "Enter your own reference values, or load the published single-satellite budget ",
+          "below. The fields start empty, and received power appears only when every one ",
+          "is filled in."
         ),
+        shiny::actionButton("load_xu2024", "Load Xu et al. (2024) Table I values"),
+        shiny::tags$p(shiny::tags$small(
+          "Source: Z. Xu, G. Chen, R. Fernandez, Y. Gao and R. Tafazolli, ",
+          shiny::tags$em(paste0("Enhancement of Direct LEO Satellite-to-Smartphone ",
+                                "Communications by Distributed Beamforming")),
+          ", IEEE Trans. Veh. Technol., 73(8), 2024, Table I. ",
+          "It loads 3.5 GHz, both satellites overhead at 600 km (the paper's 600 km distance), ",
+          "EIRP 36.7 dBW, receive gain 0 dBi, atmospheric and rain loss 5 dB, and ",
+          "transmitter plus receiver losses 2 + 2 dB. The paper's result is -101.2 dBm."
+        )),
         shiny::div(
           class = "controls",
           num_input("eirp_b", "Satellite B EIRP (dBW)", NA),
@@ -75,6 +86,21 @@ leoscope_server <- function(input, output, session) {
     shiny::updateNumericInput(session, "h_b", value = example_inputs$h_b)
     shiny::updateNumericInput(session, "h_a", value = example_inputs$h_a)
     shiny::updateNumericInput(session, "f", value = example_inputs$f)
+  })
+
+  shiny::observeEvent(input$load_xu2024, {
+    p <- xu2024_link_budget
+    shiny::updateSliderInput(session, "b", value = 90)
+    shiny::updateSliderInput(session, "a", value = 90)
+    shiny::updateNumericInput(session, "h_b", value = p$distance_km)
+    shiny::updateNumericInput(session, "h_a", value = p$distance_km)
+    shiny::updateNumericInput(session, "f", value = p$frequency_MHz)
+    shiny::updateNumericInput(session, "eirp_b", value = p$eirp_dBW)
+    shiny::updateNumericInput(session, "eirp_a", value = p$eirp_dBW)
+    shiny::updateNumericInput(session, "rx_gain", value = p$rx_gain_dBi)
+    shiny::updateNumericInput(session, "atm_b", value = p$atm_loss_dB)
+    shiny::updateNumericInput(session, "atm_a", value = p$atm_loss_dB)
+    shiny::updateNumericInput(session, "other_loss", value = p$other_loss_dB)
   })
 
   in_range <- function(x, lo, hi) isTRUE(x >= lo && x <= hi)

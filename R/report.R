@@ -2,7 +2,7 @@
 # calculations and a standalone snapshot. Source files are kept ASCII-only
 # (symbols are HTML entities) so they load in any R locale.
 
-leoscope_version <- "1.1.0"
+leoscope_version <- "1.2.0"
 
 leoscope_css <- "
 body{background:#eef3f7;color:#142e46;margin:0;

@@ -1,6 +1,6 @@
 Package: LeoScope
 Title: Satellite Elevation, Slant Range, Delay and Free-Space Loss
-Version: 1.1.0
+Version: 1.2.0
 Authors@R:
     person("Mubanga", "Nsofu", , "RProDigest@protonmail.com", role = c("aut", "cre", "cph"))
 Description: A Shiny app and functions for non-terrestrial network (NTN)
