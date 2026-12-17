@@ -109,3 +109,7 @@ request.
 ## Author
 
 Mubanga Nsofu ([RProDigest](https://github.com/RProDigest))
+
+## Licence
+
+MIT. See [`LICENSE`](LICENSE).
