@@ -2,7 +2,7 @@
 # calculations and a standalone snapshot. Source files are kept ASCII-only
 # (symbols are HTML entities) so they load in any R locale.
 
-leoscope_version <- "1.0.0"
+leoscope_version <- "1.1.0"
 
 leoscope_css <- "
 body{background:#eef3f7;color:#142e46;margin:0;
@@ -47,6 +47,18 @@ metric_labels <- c(
   flat_excess_pct = "Flat range excess (%)"
 )
 
+# Extra rows shown only when link_budget() columns are present.
+budget_labels <- c(
+  eirp_dBW = "EIRP (dBW)",
+  rx_gain_dBi = "Receive antenna gain (dBi)",
+  atm_loss_dB = "Atmospheric loss (dB)",
+  other_loss_dB = "Other losses (dB)",
+  rx_power_dBW = "Received power (dBW)",
+  rx_power_dBm = "Received power (dBm)"
+)
+
+has_budget <- function(x) all(names(budget_labels) %in% names(x))
+
 satellite_names <- c("B", "A")
 
 fmt_num <- function(y) ifelse(is.na(y), "Undefined", sprintf("%.3f", y))
@@ -88,10 +100,11 @@ diagram <- function(x) {
 }
 
 comparison_table <- function(x) {
-  rows <- vapply(names(metric_labels), function(col) {
+  labels <- c(metric_labels, if (has_budget(x)) budget_labels)
+  rows <- vapply(names(labels), function(col) {
     y <- x[[col]]
     sprintf("<tr><th scope=\"row\">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>",
-            metric_labels[[col]], fmt_num(y[1]), fmt_num(y[2]), fmt_num(y[1] - y[2]))
+            labels[[col]], fmt_num(y[1]), fmt_num(y[2]), fmt_num(y[1] - y[2]))
   }, character(1))
   paste0(
     '<div class="card"><table><caption>Spherical Earth &nbsp;/&nbsp; Link comparison</caption>',
@@ -101,15 +114,16 @@ comparison_table <- function(x) {
     "<p>Ground arc follows Earth&rsquo;s surface to the point beneath the satellite. ",
     "Horizontal projection is measured along the observer&rsquo;s tangent plane.</p>",
     "<small>At 0&deg; the flat model has no finite intersection. Round trip covers only ",
-    "UE &rarr; satellite &rarr; UE. No feeder link, processing, atmosphere or antenna ",
-    "gains are modelled.</small></div>"
+    "UE &rarr; satellite &rarr; UE. Feeder links and processing delay are not modelled. ",
+    "Atmosphere and antenna gains enter only through the link budget, when you supply them.",
+    "</small></div>"
   )
 }
 
-worked_steps <- function(x, R = earth_radius_km) { # nolint: object_name_linter.
+worked_steps <- function(x, R = earth_radius_km) {
   steps <- vapply(seq_len(nrow(x)), function(i) {
     r <- x[i, ]
-    sprintf(paste0(
+    step <- sprintf(paste0(
       "<h4>Satellite %s</h4>",
       "D = &radic;[(%g + %g)&sup2; &minus; (%g cos %g&deg;)&sup2;] &minus; %g sin %g&deg; ",
       "= <b>%.3f km</b><br>",
@@ -120,6 +134,14 @@ worked_steps <- function(x, R = earth_radius_km) { # nolint: object_name_linter.
     satellite_names[i], R, r$altitude_km, R, r$elevation_deg, R, r$elevation_deg,
     r$range_km, r$range_km, light_speed_km_per_ms, r$one_way_ms,
     r$range_km, r$frequency_MHz, light_speed_m_per_s, r$fspl_dB)
+    if (has_budget(x)) {
+      step <- paste0(step, sprintf(paste0(
+        "<br>Received power = %g + %g &minus; %.3f &minus; %g &minus; %g ",
+        "= <b>%.3f dBW</b> (%.3f dBm)"
+      ), r$eirp_dBW, r$rx_gain_dBi, r$fspl_dB, r$atm_loss_dB, r$other_loss_dB,
+      r$rx_power_dBW, r$rx_power_dBm))
+    }
+    step
   }, character(1))
   paste0(
     '<details open class="card"><summary>Worked calculations</summary>',
@@ -132,13 +154,26 @@ worked_steps <- function(x, R = earth_radius_km) { # nolint: object_name_linter.
   )
 }
 
-#' Full report body for a two-row link() result (satellite B, then A).
+# Full report body for a two-row link() result (satellite B, then A).
 report <- function(x) {
   stopifnot(is.data.frame(x), nrow(x) == 2, all(names(metric_labels) %in% names(x)))
   paste0(diagram(x), comparison_table(x), worked_steps(x))
 }
 
-#' Write a standalone HTML report that opens without R.
+#' Save a standalone HTML report
+#'
+#' Writes the sky diagram, comparison table and worked calculations for two
+#' satellites to an HTML file that opens in any browser without R.
+#'
+#' @param x A two-row data frame from [link()] (satellite B, then A),
+#'   optionally passed through [link_budget()].
+#' @param file Path of the HTML file to write.
+#' @param generated Time stamp printed in the report footer.
+#' @return `file`, invisibly.
+#' @examples
+#' f <- tempfile(fileext = ".html")
+#' snapshot(link(c(45, 52), h = 360, f = 2000), f)
+#' @export
 snapshot <- function(x, file, generated = Sys.time()) {
   html <- paste0(
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',

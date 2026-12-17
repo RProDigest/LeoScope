@@ -28,3 +28,17 @@ test_that("snapshot writes a standalone page", {
   expect_match(page, "2026-01-01 12:00", fixed = TRUE)
   expect_match(page, leoscope_version, fixed = TRUE)
 })
+
+test_that("report adds budget rows and steps only when present", {
+  g <- link(c(45, 52))
+  expect_false(grepl("Received power", report(g), fixed = TRUE))
+  html <- report(link_budget(g, 30, 0, 0.5, 1))
+  expect_match(html, "Received power (dBm)", fixed = TRUE)
+  expect_match(html, "Received power = 30", fixed = TRUE)
+})
+
+test_that("worked steps show each satellite's own altitude", {
+  html <- report(link(c(45, 52), h = c(550, 1200)))
+  expect_match(html, "6371 + 550", fixed = TRUE)
+  expect_match(html, "6371 + 1200", fixed = TRUE)
+})

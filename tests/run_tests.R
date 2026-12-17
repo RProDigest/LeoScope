@@ -1,6 +1,8 @@
-# Run the LeoScope test suite from the repository root:
+# Run the LeoScope test suite from the repository root without installing:
 #   Rscript tests/run_tests.R
-if (!requireNamespace("testthat", quietly = TRUE)) {
-  stop("Install the testthat package to run the tests: install.packages(\"testthat\")")
+for (pkg in c("testthat", "pkgload")) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    stop(sprintf("Install the %s package to run the tests.", pkg), call. = FALSE)
+  }
 }
-testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
+testthat::test_local(".", stop_on_failure = TRUE)

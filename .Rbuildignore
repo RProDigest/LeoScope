@@ -1,0 +1,12 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^\.lintr$
+^run\.R$
+^Start\.bat$
+^docs$
+^tools$
+^LICENSE\.md$
+^tests/run_tests\.R$
+^_site$
+^site_app$

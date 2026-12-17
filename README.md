@@ -1,14 +1,21 @@
 # LeoScope
 
-LeoScope is a small R Shiny tool for non-terrestrial network (NTN) link geometry. It compares two
-satellites seen from one handset (UE) and, for each, works out the slant range, propagation delay
-and free-space path loss on a spherical Earth, alongside a flat-Earth approximation.
+[![check](https://github.com/RProDigest/LeoScope/actions/workflows/check.yaml/badge.svg)](https://github.com/RProDigest/LeoScope/actions/workflows/check.yaml)
+[![pages](https://github.com/RProDigest/LeoScope/actions/workflows/pages.yaml/badge.svg)](https://github.com/RProDigest/LeoScope/actions/workflows/pages.yaml)
 
-It runs locally in your browser. No data leaves your machine.
+LeoScope is an R package and Shiny app for non-terrestrial network (NTN) link geometry. It
+compares two satellites seen from one handset (UE) and, for each, works out the slant range,
+propagation delay and free-space path loss on a spherical Earth, alongside a flat-Earth
+approximation. If you supply EIRP, antenna gain and losses, it also gives received power.
+
+**Try it in your browser, with no R needed:** <https://rprodigest.github.io/LeoScope/>
+
+The in-browser version runs entirely on your own machine (it uses webR); the first load downloads
+R for the browser, so it takes a little while.
 
 ## What it shows
 
-For satellites **B** and **A** at a shared altitude and carrier frequency:
+For satellites **B** and **A**, each with its own elevation and altitude, and a shared carrier:
 
 | Output | Meaning |
 |---|---|
@@ -18,16 +25,27 @@ For satellites **B** and **A** at a shared altitude and carrier frequency:
 | One-way and round-trip delay | UE to satellite, and UE to satellite to UE |
 | Free-space loss | `20 log10(4 pi d f / c)` |
 | Flat-Earth range, horizontal distance and excess | What a flat-Earth model would give, and how far it is from the spherical result |
+| Received power (optional) | `EIRP + receive gain - free-space loss - atmospheric loss - other losses` |
 
 The app also draws the two elevation angles on a sky diagram, shows the worked calculations, and
-exports the results as CSV or as a standalone HTML report.
+exports the results as CSV or as a standalone HTML report. A sample report is in
+[`docs/example.html`](docs/example.html), also at <https://rprodigest.github.io/LeoScope/example.html>.
 
-A sample report is in [`docs/example.html`](docs/example.html). Download it and open it in any
-browser; it needs no R.
+## Install the package
 
-## Quick start
+```r
+# install.packages("remotes")
+remotes::install_github("RProDigest/LeoScope")
 
-You need R 4.2 or later.
+library(LeoScope)
+run_app()                                  # the Shiny app
+link(c(45, 52), h = c(360, 360), f = 2000)  # the maths
+?link                                      # help pages for link, link_budget, snapshot, run_app
+```
+
+## Run without installing
+
+You need R 4.1 or later.
 
 - **Windows:** double-click `Start.bat`. It finds `Rscript` on your PATH or under
   `C:\Program Files\R`.
@@ -39,20 +57,26 @@ needs an internet connection once. Stop the app with Esc in RStudio or Ctrl+C in
 
 For a PDF, save the HTML report and use your browser's **Print > Save as PDF**.
 
-## Using the maths without the app
+## Functions
 
-`R/geometry.R` has no package dependencies:
+- `link(e, h, f, R)` takes elevation angles in degrees (0 to 90), altitude in km (one shared value
+  or one per satellite), carrier in MHz and Earth radius in km (default 6371). It returns one row
+  per satellite with `elevation_deg`, `zenith_deg`, `altitude_km`, `frequency_MHz`, `range_km`,
+  `ground_arc_km`, `tangent_projection_km`, `one_way_ms`, `round_trip_ms`, `fspl_dB`,
+  `flat_range_km`, `flat_horizontal_km` and `flat_excess_pct`.
+- `link_budget(x, eirp_dBW, rx_gain_dBi, atm_loss_dB, other_loss_dB)` adds received power in dBW
+  and dBm to a `link()` result.
+- `snapshot(x, file)` writes a standalone HTML report for two satellites.
+- `run_app()` opens the app.
 
-```r
-source("R/geometry.R")
-link(c(45, 52), h = 360, f = 2000)
-```
+Inputs outside their valid ranges stop with a clear error.
 
-`link(e, h, f, R)` takes elevation angles in degrees (0 to 90), altitude in km, carrier in MHz and
-Earth radius in km (default 6371). It returns one row per elevation angle with the columns
-`elevation_deg`, `zenith_deg`, `altitude_km`, `frequency_MHz`, `range_km`, `ground_arc_km`,
-`tangent_projection_km`, `one_way_ms`, `round_trip_ms`, `fspl_dB`, `flat_range_km`,
-`flat_horizontal_km` and `flat_excess_pct`. Inputs outside those ranges stop with a clear error.
+## Link budget values
+
+LeoScope has **no default values** for EIRP, receive antenna gain, atmospheric loss or other
+losses. `link_budget()` stops if any is missing, and in the app the received-power rows appear
+only once you have entered every field under **Link budget (optional)**. Use reference values
+from your own source, such as a satellite operator's specification or a 3GPP NTN study.
 
 ## Model
 
@@ -64,14 +88,15 @@ For elevation angle θ, altitude h and Earth radius R:
 - Delay: `D / c`, with c = 299.792458 km/ms
 - Free-space loss: `20 log10(4 π D f / c)`
 - Flat-Earth range: `h / sin θ`, horizontal distance `h / tan θ`
+- Received power: `EIRP + G_rx - FSPL - L_atm - L_other`
 
 Assumptions and limits:
 
 - Sea-level observer on a spherical Earth; elevation is measured from the local horizontal.
-- Both satellites share one altitude. They are drawn on opposite sides of the zenith for clarity
-  only.
-- Round trip covers UE to satellite to UE. Feeder links, processing delay, atmosphere, rain and
-  antenna gains are not modelled.
+- The two satellites are drawn on opposite sides of the zenith for clarity only.
+- Round trip covers UE to satellite to UE. Feeder links and processing delay are not modelled.
+- Atmospheric loss is a number you enter; LeoScope does not compute it from elevation, frequency
+  or weather.
 - At 0° elevation the flat-Earth model has no finite intersection, so its values show as
   "Undefined".
 - There is no orbit propagation, satellite tracking or handover logic.
@@ -81,30 +106,33 @@ Assumptions and limits:
 ## Project layout
 
 ```
-app.R                Shiny user interface and server
 R/geometry.R         link(): the geometry, delay and loss calculations
-R/report.R           Sky diagram, comparison table, worked steps and HTML export
-run.R                Launcher (installs shiny if needed)
-Start.bat            Windows launcher
-tests/               testthat suite for the maths, the report and the app server
-tools/               Script that rebuilds docs/example.html
+R/budget.R           link_budget(): optional received power
+R/report.R           Sky diagram, comparison table, worked steps and snapshot()
+R/app.R              Shiny user interface, server and run_app()
+man/                 Help pages (generated with roxygen2)
+tests/testthat/      Tests for the maths, budget, report and app server
+run.R, Start.bat     Launchers that run the app without installing the package
+tools/               Scripts that rebuild docs/example.html and the in-browser site
 docs/example.html    Static sample report
 ```
 
 ## Development
 
 ```r
-install.packages(c("shiny", "testthat", "lintr"))
+install.packages(c("shiny", "testthat", "pkgload", "roxygen2", "lintr"))
 ```
 
 ```sh
-Rscript tests/run_tests.R          # unit and app server tests
-Rscript -e 'lintr::lint_dir(".")'  # style checks
-Rscript tools/build_example.R      # refresh docs/example.html
+Rscript tests/run_tests.R              # tests, without installing the package
+Rscript -e 'roxygen2::roxygenise()'    # refresh help pages and NAMESPACE
+Rscript -e 'lintr::lint_dir(".")'      # style checks
+Rscript tools/build_example.R          # refresh docs/example.html
+Rscript tools/build_site.R             # build the in-browser app into _site/ (needs shinylive)
 ```
 
-GitHub Actions runs the tests on Ubuntu and Windows, and the style checks, on every push and pull
-request.
+On every push to `main`, GitHub Actions runs R CMD check on Ubuntu and Windows and the style
+checks, and rebuilds the in-browser app on GitHub Pages.
 
 ## Author
 
@@ -112,4 +140,4 @@ Mubanga Nsofu ([RProDigest](https://github.com/RProDigest))
 
 ## Licence
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE.md`](LICENSE.md).

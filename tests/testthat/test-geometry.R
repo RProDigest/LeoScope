@@ -53,3 +53,11 @@ test_that("invalid inputs give clear errors", {
   expect_error(link(45, f = -5), "carrier")
   expect_error(link(45, R = Inf), "Earth radius")
 })
+
+test_that("each satellite can have its own altitude", {
+  x <- link(c(45, 52), h = c(550, 1200))
+  expect_equal(x$altitude_km, c(550, 1200))
+  expect_equal(x$range_km[1], link(45, h = 550)$range_km)
+  expect_equal(x$range_km[2], link(52, h = 1200)$range_km)
+  expect_error(link(c(10, 20, 30), h = c(500, 600)), "length 1 or 3")
+})
