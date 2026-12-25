@@ -9,3 +9,4 @@
 ^tests/run_tests\.R$
 ^_site$
 ^site_app$
+^LICENSE\.md$

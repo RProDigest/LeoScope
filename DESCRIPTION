@@ -8,7 +8,7 @@ Description: A Shiny app and functions for non-terrestrial network (NTN)
     slant range, ground arc, propagation delay and free-space path loss to
     satellites at given elevation angles and altitudes, with a flat-Earth
     comparison, an optional downlink power budget, and CSV and HTML export.
-License: MIT + file LICENSE
+License: GPL (>= 3)
 URL: https://github.com/RProDigest/LeoScope
 BugReports: https://github.com/RProDigest/LeoScope/issues
 Depends:
